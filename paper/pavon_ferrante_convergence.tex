@@ -1,0 +1,527 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\im}{Im}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Range}{Range}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Hn}{\mathcal{H}_n}
+\newcommand{\Sn}{\mathcal{S}_n}
+\newcommand{\Mset}{\mathcal{M}}
+\newcommand{\Mpos}{\mathcal{M}_+}
+\newcommand{\Nset}{\mathcal{N}}
+\newcommand{\Lopt}{\mathcal{L}^\circ}
+\newcommand{\Loptp}{\mathcal{L}_+^\circ}
+
+\title{\textbf{Rank Collapse and Global Convergence of the Pavon--Ferrante Spectral Estimation Iteration}}
+
+\author{Nathan Orlando Gowda\thanks{Digital Business Study Program, Faculty of Economics and Business, Universitas Padjadjaran, Sumedang, Indonesia. Email: \texttt{nathan25002@mail.unpad.ac.id}. ORCID: \texttt{0009-0008-6953-8905}.}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We settle the global convergence conjectures for the Pavon--Ferrante matricial fixed-point iteration in Kullback--Leibler spectral density approximation, posed by Ferrante, Ramponi, and Ticozzi (\emph{IEEE Trans.\ Autom.\ Control}, 2011) and left open by Baggio (\emph{IEEE Trans.\ Autom.\ Control}, 2018). First, we disprove global and almost-global convergence to the optimal dual manifold $\Loptp$, as well as the conjectured instability of non-optimal rank-one projections: for the standard two-state delay-bank filter $G(z)=[z^{-1},z^{-2}]^\top$ and every non-constant rational prior $\Psi(e^{i\theta})=1+2a\cos\theta$ ($0<a<1/2$), the iteration reduces exactly on complex $2\times 2$ positive-definite trace-one matrices to a $p$-independent dynamical system exhibiting an open positive-measure three-dimensional basin that collapses geometrically to strictly suboptimal rank-one fixed points. Second, in arbitrary dimension $n\ge 2$, we establish a sharp Schur-complement stability dichotomy for rank-one orthogonal projections $\bar u\bar u^*\in\Mset$: letting $S(\bar u)=\Cov_\Psi(P_{\bar u^\perp}G_\theta/(\bar u^* G_\theta))$ denote the Schur complement of the moment matrix $M(\bar u\bar u^*)$ onto $\bar u^\perp$, the condition $\lambda_{\max}(S(\bar u))<1$ implies an open trapping basin of geometric rank collapse, whereas $\det S(\bar u)>1$ implies repulsion; moreover, attracting traps exist in every dimension $n\ge 2$, and numerical computation via exact Riccati--Lyapunov updates shows that even the canonical initialization $\Lambda_0 = \frac{1}{3}I_3$ can collapse to a strictly suboptimal rank-two fixed point. Third, answering Baggio's open modification problem, we prove that interleaving the Pavon--Ferrante update with maximum-determinant recentering along $(\Range\Gamma)^\perp$ preserves Lyapunov monotonicity of the dual functional, enforces a uniform positive determinant floor via a Fatou blow-up barrier on the boundary zero-locus $\Nset$, and converges globally from every positive-definite trace-one initialization to the unique maximum-determinant optimal dual matrix $\hat\Lambda_{\mathrm{md}}\in\Loptp$.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Spectral estimation, generalized moment problem, Kullback--Leibler divergence, Pavon--Ferrante algorithm, fixed-point iteration, rank collapse, global convergence.
+
+\section{Introduction}
+
+In the Georgiou--Lindquist framework for multivariable spectral estimation~\cite{GeorgiouLindquist2003,Georgiou2002}, one seeks a continuous strictly positive spectral density $\Phi\in C_+(\T)$ minimizing the Kullback--Leibler divergence
+\begin{equation}\label{eq:kl}
+  S(\Psi\|\Phi) := \int_{-\pi}^{\pi} \Psi(e^{i\theta})\log\!\left(\frac{\Psi(e^{i\theta})}{\Phi(e^{i\theta})}\right)\frac{d\theta}{2\pi}
+\end{equation}
+from a given prior density $\Psi\in C_+(\T)$ subject to the state-covariance moment constraint
+\begin{equation}\label{eq:moment}
+  \Gamma(\Phi) := \int_{-\pi}^{\pi} G(e^{i\theta})\,\Phi(e^{i\theta})\,G(e^{i\theta})^*\,\frac{d\theta}{2\pi} = \Sigma,
+\end{equation}
+where $G(z)=(zI_n-A)^{-1}B$ is the transfer function of a reachable discrete-time filter bank with Schur-stable $A\in\C^{n\times n}$ ($\rho(A)<1$) and $B\in\C^{n\times 1}$, and $\Sigma\in\Hn$ is a feasible positive-definite Hermitian state covariance. Throughout this paper, integrals over $[-\pi,\pi)$ are taken with respect to normalized Lebesgue measure $d\theta/(2\pi)$, and we write $G_\theta := G(e^{i\theta})$, $\Psi_\theta := \Psi(e^{i\theta})$, and $\Hn$ for the real Euclidean space of $n\times n$ Hermitian matrices with inner product $\langle X,Y\rangle := \tr(XY)$ and Frobenius norm $\|X\|_F := \sqrt{\tr(X^2)}$.
+
+Without loss of generality (after state whitening $G\mapsto \Sigma^{-1/2}G$ and scaling $\Psi$ so that $\int \Psi_\theta = 1$, as in~\cite{PavonFerrante2006,FerranteRamponiTicozzi2011,Baggio2018}), we normalize $\Sigma=I_n$ and $\int\Psi_\theta = 1$, under the feasibility assumption $I_n\in\Range\Gamma$. The orthogonal complement of $\Range\Gamma$ in $\Hn$ is~\cite{FerrantePavonRamponi2008}
+\begin{equation}\label{eq:perp}
+  (\Range\Gamma)^\perp = \{X\in\Hn : G_\theta^* X G_\theta = 0 \;\text{ for all }\theta\in[-\pi,\pi)\},
+\end{equation}
+and every $X\in(\Range\Gamma)^\perp$ satisfies $\tr(X)=\langle X,I_n\rangle = 0$. The dual of minimizing~\eqref{eq:kl} subject to~\eqref{eq:moment} is the convex problem of minimizing
+\begin{equation}\label{eq:dual}
+  J(\Lambda) := \tr(\Lambda) - \int \Psi_\theta \log(G_\theta^*\Lambda G_\theta)
+\end{equation}
+over $\{\Lambda\in\Hn : G_\theta^*\Lambda G_\theta > 0 \;\forall\theta\in[-\pi,\pi)\}$. By~\cite{GeorgiouLindquist2003,FerrantePavonRamponi2007}, there exists a nonempty affine space $\Lopt = \Lambda^\circ + (\Range\Gamma)^\perp$ of optimal multipliers satisfying $G_\theta^*\Lambda^\circ G_\theta > 0$ on $\T$ and
+\begin{equation}\label{eq:optcond}
+  M(\Lambda^\circ) := \int G_\theta\frac{\Psi_\theta}{G_\theta^*\Lambda^\circ G_\theta}G_\theta^* = I_n,
+\end{equation}
+every $\Lambda^\circ\in\Lopt$ satisfies $\tr(\Lambda^\circ)=1$ and yields the unique primal optimum $\hat\Phi_\theta = \Psi_\theta/(G_\theta^*\Lambda^\circ G_\theta)$, and the positive-definite slice $\Loptp := \{\Lambda^\circ\in\Lopt : \Lambda^\circ > 0\}$ is nonempty, open, and convex in $\Lopt$~\cite{FerranteRamponiTicozzi2011}.
+
+To solve~\eqref{eq:optcond} without ill-conditioned Newton backstepping near the boundary, Pavon and Ferrante~\cite{PavonFerrante2006} introduced the nonlinear fixed-point iteration on the compact convex set $\Sn := \{\Lambda\in\Hn : \Lambda\ge 0,\; \tr(\Lambda)=1\}$:
+\begin{equation}\label{eq:pf}
+  \Lambda_{k+1} = \Theta(\Lambda_k) := \Lambda_k^{1/2}\,M(\Lambda_k)\,\Lambda_k^{1/2}, \qquad \Lambda_0\in\Mpos,
+\end{equation}
+where $\Mset := \{\Lambda\in\Sn : G_\theta^*\Lambda G_\theta > 0\;\forall\theta\}$, $\Mpos := \{\Lambda\in\Sn : \Lambda > 0\}\subset\Mset$, and $\Nset := \Sn\setminus\Mset$ is the boundary zero-locus. Each iterate preserves $\Mpos$ (and preserves rank and kernel on $\Mset$), can be evaluated via one discrete algebraic Riccati equation and one discrete Lyapunov equation~\cite{FerranteRamponiTicozzi2011}, and every positive-definite fixed point of $\Theta$ lies in $\Loptp$.
+
+Two central convergence questions have remained open since~\cite{PavonFerrante2006,FerranteRamponiTicozzi2011,Baggio2018}:
+\begin{enumerate}
+  \item Ferrante, Ramponi, and Ticozzi~\cite{FerranteRamponiTicozzi2011} proved local asymptotic stability of $\Loptp$ via the center manifold theorem and, based on extensive simulations, conjectured that $\Loptp$ is \emph{globally} (or at least \emph{almost globally}) asymptotically stable on $\Mpos$ and that every rank-one orthogonal projection outside $\overline{\Loptp}$ is unstable/repulsive.
+  \item Baggio~\cite{Baggio2018} proved that $J(\Theta(\Lambda))\le J(\Lambda)$ for all $\Lambda\in\Sn$ and that every trajectory converges to the fixed-point set $\mathcal{F}=\{\Lambda\in\Sn : \Theta(\Lambda)=\Lambda\}$, while showing that rank-one projections in $\Nset_0\subset\Nset$ are not asymptotically stable. Baggio explicitly left two problems open in the concluding section of~\cite{Baggio2018}: whether trajectories starting in $\Mpos$ globally converge to optimal fixed points in $\overline{\Loptp}$, and how to modify~\eqref{eq:pf} by adding a correction term in $(\Range\Gamma)^\perp$ to guarantee convergence to $\Loptp$.
+\end{enumerate}
+
+\paragraph{Main contributions.}
+This paper resolves both questions completely:
+\begin{itemize}
+  \item \textbf{Exact disproof at $n=2$ (Theorem~\ref{thm:n2}):} For the canonical shift filter $G(z)=[z^{-1},z^{-2}]^\top$ and \emph{every} non-constant degree-one rational prior $\Psi_\theta=1+2a\cos\theta$ ($0<a<1/2$), the complex $2\times 2$ iteration~\eqref{eq:pf} reduces exactly to a closed-form system in $(c,\delta)$ with $\delta=\sqrt{\det\Lambda}$, completely independent of the diagonal split $p=\Lambda_{11}$. On the real slice, $\det M(c)-1$ factors algebraically and is strictly negative on $(c_{\mathrm{crit}}(a),a)$ with $c_{\mathrm{crit}}(a)\in(-a/3,0)$. Every point in this arc—in particular $e_1e_1^*$ and $e_2e_2^*$—is bounded by an open positive-measure three-dimensional trapping basin in $\Mpos$ whose trajectories collapse geometrically to strictly suboptimal rank-one fixed points outside $\overline{\Loptp}$. This disproves both the global/almost-global convergence conjecture and the rank-one repulsivity conjecture of~\cite{FerranteRamponiTicozzi2011}, and answers the first open question of~\cite{Baggio2018} in the negative.
+  \item \textbf{General $n$-dimensional stability dichotomy (Theorem~\ref{thm:ndim} and Corollary~\ref{cor:alln}):} For arbitrary $n\ge 2$, arbitrary feasible $(A,B)$, and arbitrary $\Psi\in C_+(\T)$, we prove an exact Courant--Fischer eigenvalue contraction bound for $\Theta$ governed by the Schur complement $S(\bar u) = \Cov_\Psi(P_{\bar u^\perp}G_\theta/(\bar u^* G_\theta))$ of $M(\bar u\bar u^*)$ onto $\bar u^\perp$. If $\lambda_{\max}(S(\bar u))<1$ and $\bar u\bar u^*\notin\overline{\Loptp}$, an open positive-measure neighborhood in $\Mpos$ collapses geometrically to strictly suboptimal rank-one fixed points; if $\det S(\bar u)>1$, $\bar u\bar u^*$ is repulsive. Using AR(1) priors on the $n$-state delay-bank filter, we show that attracting suboptimal rank-one traps occur in every dimension $n\ge 2$. Moreover, Proposition~\ref{prop:I3} exhibits a simple real rational $n=3$ system where even the canonical center initialization $\Lambda_0=\frac{1}{3}I_3$ collapses to a strictly suboptimal rank-two fixed point.
+  \item \textbf{Provably globally convergent modification (Theorem~\ref{thm:global} and Corollary~\ref{cor:periodic}):} Answering Baggio's open problem~\cite{Baggio2018}, we define the \emph{maximum-determinant recentered Pavon--Ferrante iteration} $\Lambda_{k+1}=\mathcal{R}(\Theta(\Lambda_k))$, where $\mathcal{R}(\Lambda)$ maximizes $\log\det(\Lambda+X)$ over $X\in(\Range\Gamma)^\perp$ with $\Lambda+X>0$. Combining a Fatou determinant blow-up lemma on $\Nset$ ($\lim_{\Lambda\to\Nset}\det M(\Lambda)=+\infty$) with a quantitative positive-definiteness bound on $\Mset$, we prove a uniform positive lower bound $\det(\Lambda_k)\ge\gamma_{\min}>0$ for all $k\ge 0$. Every trajectory from any $\Lambda_0\in\Mpos$ therefore stays in a compact subset of $\Mpos$ and converges to the unique maximum-determinant optimal dual matrix $\hat\Lambda_{\mathrm{md}}\in\Loptp$. The same global convergence guarantee holds under periodic recentering $\mathcal{R}\circ\Theta^m$.
+\end{itemize}
+
+\section{Exact $2\times 2$ Reduction and Open-Basin Rank Collapse}
+
+Consider the two-state shift (delay-bank) filter
+\begin{equation}\label{eq:shift2}
+  A = \begin{pmatrix} 0 & 0 \\ 1 & 0 \end{pmatrix}, \qquad
+  B = \begin{pmatrix} 1 \\ 0 \end{pmatrix}, \qquad
+  G_\theta = (e^{i\theta}I_2 - A)^{-1}B = \begin{pmatrix} e^{-i\theta} \\ e^{-2i\theta} \end{pmatrix},
+\end{equation}
+and the degree-one rational prior spectral density
+\begin{equation}\label{eq:ma1}
+  \Psi_\theta = 1 + 2a\cos\theta, \qquad 0 < a < \tfrac{1}{2}.
+\end{equation}
+Here $A$ is Schur stable with eigenvalue $0$ (so all feasible spectra share the same zeroth-order moment, matching the standing convention of~\cite{FerranteRamponiTicozzi2011} as well as~\cite{PavonFerrante2006,Baggio2018}), $(A,B)$ is reachable, $\int G_\theta G_\theta^* = I_2$ so $\Sigma=I_2$ is feasible with $\Phi\equiv 1$, and $\Psi\in C_+(\T)$ satisfies $\int\Psi_\theta = 1$. Any $\Lambda\in\mathcal{S}_2$ takes the form
+\begin{equation}\label{eq:lam2}
+  \Lambda = \begin{pmatrix} p & c \\ \bar c & 1-p \end{pmatrix}, \qquad p\in[0,1],\quad |c|^2 \le p(1-p),
+\end{equation}
+with $\delta := \sqrt{\det\Lambda} = \sqrt{p(1-p)-|c|^2}\in[0,1/2]$. Direct evaluation gives
+\begin{equation}\label{eq:gLg2}
+  G_\theta^*\Lambda G_\theta = 1 + 2\operatorname{Re}(c e^{-i\theta}),
+\end{equation}
+so $(\Range\Gamma)^\perp = \operatorname{span}_{\R}\{\diag(1,-1)\}$, $\Mset = \{\Lambda\in\mathcal{S}_2 : |c|<1/2\}$, and $\Nset = \{\Lambda\in\mathcal{S}_2 : |c|=1/2\}$. Setting $c=a$ yields $G_\theta^*\Lambda G_\theta = \Psi_\theta$, hence $M(\Lambda)=I_2$. Thus the optimal positive-definite manifold is the open segment
+\begin{equation}\label{eq:opt2}
+  \Loptp = \left\{\begin{pmatrix} p & a \\ a & 1-p \end{pmatrix} : p(1-p) > a^2\right\},
+\end{equation}
+whose closure $\overline{\Loptp}$ consists of matrices with $c=a$ and $p\in[\frac{1-\sqrt{1-4a^2}}{2},\frac{1+\sqrt{1-4a^2}}{2}]$.
+
+\begin{lemma}[Exact Complex $2\times 2$ Reduction]\label{lem:2d}
+For the system~\eqref{eq:shift2}--\eqref{eq:ma1} and any $\Lambda\in\mathcal{S}_2$ of the form~\eqref{eq:lam2} with $|c|<1/2$, set $s := \sqrt{1-4|c|^2}\in(0,1]$. Then $M(\Lambda) = \begin{pmatrix} m_0(c) & m_1(c) \\ \overline{m_1(c)} & m_0(c) \end{pmatrix}$, where
+\begin{align}
+  m_0(c) &= 1 - \frac{4\big(a\operatorname{Re}(c) - |c|^2\big)}{s(1+s)}, \label{eq:m0}\\
+  m_1(c) &= \frac{a}{s} + \frac{4a c^2}{s(1+s)^2} - \frac{2c}{s(1+s)}, \label{eq:m1}
+\end{align}
+and $m_0(c) + 2\operatorname{Re}(\bar c\, m_1(c)) = 1$. Moreover, under one Pavon--Ferrante step $\Lambda'=\Theta(\Lambda)$ with off-diagonal entry $c'=\Lambda'_{12}$ and $\delta'=\sqrt{\det\Lambda'}$, the pair $(c,\delta)$ evolves independently of $p$ via
+\begin{align}
+  c' &= c + \delta\!\left(m_1(c) - \frac{4c\operatorname{Re}(\bar c\, m_1(c))}{1+2\delta}\right), \label{eq:cnext}\\
+  \delta' &= \delta\sqrt{m_0(c)^2 - |m_1(c)|^2}, \label{eq:dnext}
+\end{align}
+while the diagonal entry $p'=\Lambda'_{11}$ satisfies
+\begin{equation}\label{eq:pnext}
+  p' - p = \frac{2\delta(1-2p)\operatorname{Re}(\bar c\,m_1(c))}{1+2\delta}.
+\end{equation}
+On the real slice $c\in(-1/2,1/2)$, $m_1(c) = \frac{2(a-c)}{s(1+s)}$, $m_0(c)=1-2c\,m_1(c)$,
+\begin{equation}\label{eq:creal}
+  c' = c + \delta\, m_1(c)\,\frac{1-4c^2+2\delta}{1+2\delta},
+\end{equation}
+and the determinant factorizes as
+\begin{equation}\label{eq:detfac}
+  \det M(\Lambda) - 1 = m_0(c)^2 - m_1(c)^2 - 1 = -\frac{4(a-c)\big((2+s)c + a s\big)}{s(1+s)^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $c = re^{i\phi}$ with $r=|c|\in[0,1/2)$ and substitute $\tilde\theta = \theta-\phi$. Since $G_\theta G_\theta^* = \begin{pmatrix} 1 & e^{i\theta} \\ e^{-i\theta} & 1 \end{pmatrix}$ and $G_\theta^*\Lambda G_\theta = 1+2r\cos\tilde\theta$, the classical Poisson integral gives
+\[
+  I_0(r) := \int \frac{1}{1+2r\cos\tilde\theta} = \frac{1}{s}, \qquad s=\sqrt{1-4r^2}.
+\]
+From $2r\cos\tilde\theta = (1+2r\cos\tilde\theta)-1$ and $4r^2\cos^2\tilde\theta = (1+2r\cos\tilde\theta)^2 - 2(1+2r\cos\tilde\theta)+1$ (for $r>0$, and by direct integration for $r=0$), we obtain
+\[
+  \int \frac{\cos\tilde\theta}{1+2r\cos\tilde\theta} = \frac{1-s^{-1}}{2r} = -\frac{2r}{s(1+s)}, \qquad
+  \int \frac{\cos^2\tilde\theta}{1+2r\cos\tilde\theta} = \frac{s^{-1}-1}{4r^2} = \frac{1}{s(1+s)},
+\]
+and hence $\int \frac{\sin^2\tilde\theta}{1+2r\cos\tilde\theta} = \frac{1}{s} - \frac{1}{s(1+s)} = \frac{1}{1+s}$, while odd integrands in $\tilde\theta$ vanish. Expanding $\Psi_\theta = 1 + 2a\cos\phi\cos\tilde\theta - 2a\sin\phi\sin\tilde\theta$ yields
+\[
+  m_0(c) = \frac{1}{s} - \frac{4ar\cos\phi}{s(1+s)} = 1 + \frac{1-s}{s} - \frac{4a\operatorname{Re}(c)}{s(1+s)} = 1 - \frac{4(a\operatorname{Re}(c)-r^2)}{s(1+s)},
+\]
+which is~\eqref{eq:m0}. Similarly, writing $e^{i\theta} = e^{i\phi}(\cos\tilde\theta+i\sin\tilde\theta)$,
+\[
+  m_1(c) = e^{i\phi}\!\left(\frac{2(a\cos\phi - r)}{s(1+s)} - \frac{2ia\sin\phi}{1+s}\right).
+\]
+Using $e^{i\phi}\cos\phi = \frac{1+e^{2i\phi}}{2}$, $-ie^{i\phi}\sin\phi = \frac{1-e^{2i\phi}}{2}$, and $(1-s)e^{2i\phi} = \frac{4r^2 e^{2i\phi}}{1+s} = \frac{4c^2}{1+s}$ gives~\eqref{eq:m1}. The trace identity $m_0(c)+2\operatorname{Re}(\bar c\,m_1(c))=1$ follows directly from $r\cdot\frac{2(a\cos\phi-r)}{s(1+s)} = \frac{2(a\operatorname{Re}(c)-r^2)}{s(1+s)}$.
+
+For any $\Lambda\in\mathcal{S}_2$, Cayley--Hamilton gives $\Lambda^2-\Lambda+\delta^2 I_2=0$, so $(\Lambda+\delta I_2)^2 = (1+2\delta)\Lambda$ and the unique positive semidefinite square root is $\Lambda^{1/2} = (1+2\delta)^{-1/2}(\Lambda+\delta I_2)$. Computing the $(1,2)$ entry of $(\Lambda+\delta I_2)M(\Lambda)(\Lambda+\delta I_2)$ yields
+\[
+  (1+2\delta)c' = (1+2\delta)c\,m_0 + c^2\overline{m_1} + m_1\big(p(1-p)+\delta+\delta^2\big).
+\]
+Substituting $p(1-p)=|c|^2+\delta^2$ and $m_0 = 1 - \bar c m_1 - c\overline{m_1}$, the $p$-dependence cancels identically:
+\begin{align*}
+  (1+2\delta)(c'-c)
+  &= -(1+2\delta)(|c|^2 m_1 + c^2\overline{m_1}) + c^2\overline{m_1} + (|c|^2 + \delta + 2\delta^2)m_1 \\
+  &= \delta(1+2\delta)m_1 - 2\delta(|c|^2 m_1 + c^2\overline{m_1})
+   = \delta\big((1+2\delta)m_1 - 4c\operatorname{Re}(\bar c\,m_1)\big),
+\end{align*}
+proving~\eqref{eq:cnext}. Similarly, the $(1,1)$ entry of $(\Lambda+\delta I_2)M(\Lambda)(\Lambda+\delta I_2)$ satisfies
+\[
+  \begin{aligned}
+    (1+2\delta)p' &= \big((p+\delta)^2 + |c|^2\big)m_0 + 2(p+\delta)\operatorname{Re}(\bar c\,m_1) \\
+                  &= (1+2\delta)p\big(1-2\operatorname{Re}(\bar c\,m_1)\big) + 2(p+\delta)\operatorname{Re}(\bar c\,m_1),
+  \end{aligned}
+\]
+which simplifies directly to~\eqref{eq:pnext}. Equation~\eqref{eq:dnext} is immediate from $\det(\Lambda^{1/2}M\Lambda^{1/2}) = \det(\Lambda)\det(M)$. Finally, when $c\in\R$,~\eqref{eq:m1} reduces to $m_1(c) = \frac{a}{s}(1+\frac{1-s}{1+s}) - \frac{2c}{s(1+s)} = \frac{2(a-c)}{s(1+s)}$,~\eqref{eq:cnext} simplifies to~\eqref{eq:creal}, and substituting $m_0=1-2cm_1$ and $1-4c^2=s^2$ into $m_0^2-m_1^2-1 = -m_1(4c+s^2m_1)$ yields~\eqref{eq:detfac}.
+\end{proof}
+
+\begin{theorem}[Disproof of Global Convergence and Sharp $n=2$ Phase Boundary]\label{thm:n2}
+Consider the system~\eqref{eq:shift2}--\eqref{eq:ma1} for any $0<a<1/2$.
+\begin{enumerate}
+  \item \textbf{Sharp real attracting arc:} The equation $(2+s)c + a s = 0$ (with $s=\sqrt{1-4c^2}$) has a unique root $c_{\mathrm{crit}}(a)\in(-a/3,0)$. For every real $c\in(-1/2,1/2)$,
+  \begin{align*}
+    \det M(\Lambda) < 1 &\iff c\in(c_{\mathrm{crit}}(a),\,a), \\
+    \det M(\Lambda) > 1 &\iff c\in(-1/2,\,c_{\mathrm{crit}}(a))\cup(a,\,1/2).
+  \end{align*}
+  \item \textbf{Open three-dimensional trapping basin in $\Mpos$:} For every complex $c_*\in\C$ with $|c_*|<1/2$ and $\det M(c_*) = m_0(c_*)^2 - |m_1(c_*)|^2 < 1$ (in particular, every $c_*\in(c_{\mathrm{crit}}(a),a)$, including $c_*=0$), there exist $r>0$ and $\delta_{\max}>0$ such that every complex Hermitian initialization $\Lambda_0\in\Mpos$ with $|(\Lambda_0)_{12} - c_*| < r/2$ and $0 < \sqrt{\det\Lambda_0} < \delta_{\max}$ generates a trajectory $\{\Lambda_k\}$ whose determinant decays geometrically to zero and which converges to a strictly suboptimal rank-one fixed point $\Lambda_\infty\in\partial\mathcal{S}_2\setminus\overline{\Loptp}$ satisfying $M(\Lambda_\infty)\neq I_2$ and $J(\Lambda_\infty)>J(\hat\Lambda)$. Conversely, every rank-one fixed point with $\det M(c_*) > 1$ is repulsive: no trajectory in $\Mpos$ can remain in a sufficiently small neighborhood of it.
+  \item \textbf{Explicit rational certificate at $a=2/5$:} For $a=2/5$, every real initialization $\Lambda_0\in\Mpos$ with $c_0\in[0,1/4]$ and $0<\delta_0\le 1/2048$ satisfies, for all $k\ge 0$,
+  \begin{equation}\label{eq:cert}
+    0 \le c_k \le \tfrac{3}{8} < \tfrac{2}{5} \qquad\text{and}\qquad \delta_k \le \delta_0\left(\frac{319}{320}\right)^k \to 0.
+  \end{equation}
+  In particular, the conjecture of Ferrante, Ramponi, and Ticozzi~\cite{FerranteRamponiTicozzi2011} (both global/almost-global convergence to $\Loptp$ and instability of all non-optimal rank-one projections) is false.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(1)} Define $g(c) := (2+s)c + a s$ on $(-1/2,0]$. We have $g(-1/2)=-1<0$ and $g(0)=a>0$. For $c\in(-1/2,0)$, $g'(c) = 2+s - \frac{4c(c+a)}{s}$. Whenever $g(c)=0$, we have $c = -\frac{as}{2+s}\in(-a/3,0)$, so $c<0$ and $c+a>0$, giving $-4c(c+a)/s>0$ and hence $g'(c)>2+s>2$. Thus $g$ crosses zero at a unique point $c_{\mathrm{crit}}(a)\in(-a/3,0)$, with $g(c)<0$ on $(-1/2,c_{\mathrm{crit}}(a))$ and $g(c)>0$ on $(c_{\mathrm{crit}}(a),1/2)$ (since $g(c)>0$ trivially on $[0,1/2)$). The sign classification of $\det M(\Lambda)-1$ now follows immediately from~\eqref{eq:detfac}.
+
+\emph{(2)} Fix $c_*$ with $|c_*|<1/2$ and $\det M(c_*)<1$; note that $c_*\neq a$ since $\det M(a)=1$. By continuity of $m_0$ and $m_1$ on $\{|c|<1/2\}$, choose $r>0$ such that the closed disk $D := \{c\in\C : |c-c_*|\le r\}$ lies in $\{|c|<1/2\}\setminus\{a\}$ and satisfies
+\[
+  \rho := \max_{c\in D}\sqrt{m_0(c)^2 - |m_1(c)|^2} < 1, \qquad
+  K := 2\max_{c\in D}|m_1(c)| < \infty.
+\]
+Set $\delta_{\max} := \frac{(1-\rho)r}{2K} > 0$. For any $c\in D$ and $\delta\ge 0$, equation~\eqref{eq:cnext} gives
+\[
+  |c'-c| \le \delta\,|m_1(c)|\!\left(1 + \frac{4|c|^2}{1+2\delta}\right) \le 2\delta\,|m_1(c)| \le K\delta,
+\]
+since $|c|<1/2$ implies $4|c|^2<1$. If $|c_0-c_*|<r/2$ and $0<\delta_0<\delta_{\max}$, induction on $k$ shows that $c_k\in D$ and $\delta_k\le\delta_0\rho^k$ for all $k\ge 0$: assuming both hold for $0\le j\le k$, we get $\delta_{k+1}\le\rho\delta_k\le\delta_0\rho^{k+1}$ and
+\[
+  |c_{k+1}-c_0| \le \sum_{j=0}^{k} K\delta_j \le K\delta_0\sum_{j=0}^{k}\rho^j < \frac{K\delta_0}{1-\rho} < \frac{r}{2},
+\]
+so $|c_{k+1}-c_*|<r$, i.e., $c_{k+1}\in D$. Because $\sum_k |c_{k+1}-c_k|<\infty$, and~\eqref{eq:pnext} gives $|p_{k+1}-p_k|\le 2\delta_k\cdot 1\cdot |c_k|\,|m_1(c_k)| \le \frac{K}{2}\delta_k$ so $\sum_k |p_{k+1}-p_k|<\infty$ as well, both $c_k\to c_\infty\in D$ and $p_k\to p_\infty\in[0,1]$ converge while $\delta_k\to 0$. Thus $\Lambda_k$ converges to the rank-one fixed point $\Lambda_\infty = \begin{pmatrix} p_\infty & c_\infty \\ \bar c_\infty & 1-p_\infty \end{pmatrix}$ with $(\Lambda_\infty)_{12}=c_\infty\neq a$. Hence $\Lambda_\infty\notin\overline{\Loptp}$, $M(\Lambda_\infty)\neq I_2$, and $J(\Lambda_\infty)>J(\hat\Lambda)$ (since $c\mapsto 1 - \int\Psi_\theta\log(1+2\operatorname{Re}(ce^{-i\theta}))$ is strictly convex on $\{|c|<1/2\}$ with unique minimizer $c=a$). Since $\{(\operatorname{Re} c_0, \operatorname{Im} c_0, p_0) : |c_0-c_*|<r/2,\; 0<\sqrt{p_0(1-p_0)-|c_0|^2}<\delta_{\max}\}$ is a nonempty open set in $\R^3$, the trapping basin has strictly positive three-dimensional Lebesgue measure in $\Mpos$. Conversely, if $\det M(c_*)>1$, then $\sqrt{\det M(c)}\ge\gamma>1$ on a neighborhood of $c_*$, so $\delta_{k+1}\ge\gamma\delta_k$ prevents any positive-definite trajectory from staying in that neighborhood.
+
+\emph{(3)} Let $a=2/5$ and $c\in[0,3/8]$. Then $s^2 = 1-4c^2 \ge 1-4(3/8)^2 = 7/16 > 25/64 = (5/8)^2$, so $s\in[5/8,1]$. Consequently:
+\begin{itemize}
+  \item $0 < m_1(c) = \frac{2(2/5-c)}{s(1+s)} \le \frac{4/5}{(5/8)(13/8)} = \frac{256}{325} < \frac{4}{5}$, and by~\eqref{eq:creal}, $0 < c' - c \le \delta\,m_1(c) \le \frac{4}{5}\delta$ (since $1-4c^2\le 1$).
+  \item In~\eqref{eq:detfac}, $a-c\ge 2/5-3/8 = 1/40$, $(2+s)c+as \ge as \ge (2/5)(5/8) = 1/4$, and $s(1+s)^2 \le 4$, giving
+  \[
+    \det M(\Lambda) \le 1 - \frac{4\cdot\frac{1}{40}\cdot\frac{1}{4}}{4} = \frac{159}{160} < \frac{101761}{102400} = \left(\frac{319}{320}\right)^2,
+  \]
+  so $\delta' \le \frac{319}{320}\delta$.
+\end{itemize}
+Since $c_0 + \frac{4}{5}\cdot 320\,\delta_0 = c_0 + 256\delta_0 \le \frac{1}{4} + \frac{1}{8} = \frac{3}{8}$, induction on $k$ yields $c_k + 256\delta_0(319/320)^k \le 3/8$, establishing~\eqref{eq:cert}.
+\end{proof}
+
+\begin{remark}
+Even far outside the conservative rational certificate~\eqref{eq:cert}, collapse occurs with substantial initial minimum eigenvalue. At $a=2/5$ and $\Lambda_0=\diag(19/20,1/20)$ ($\delta_0 = \sqrt{19}/20 \approx 0.2179$), exact Riccati--Lyapunov iteration converges to the suboptimal rank-one fixed point with $c_\infty\approx 0.364908 < 0.4$, $\|M(\Lambda_\infty)-I_2\|_F\approx 0.106755$, and dual gap $J(\Lambda_\infty)-J(\hat\Lambda)\approx 2.264\times 10^{-3}>0$. On the real slice, $c_{\mathrm{crit}}(2/5)\approx -0.130230$, so the attracting arc $(-0.130230, 0.4)$ spans more than half of the admissible interval $(-0.5,0.5)$. This explains why random simulations near arbitrary rank-one projections can miss the trap if they land in the repelling region $(-0.5,c_{\mathrm{crit}})\cup(a,0.5)$ or near $\Nset$.
+\end{remark}
+
+\section{General $n$-Dimensional Schur-Complement Stability Dichotomy}
+
+We now extend the contraction mechanism to arbitrary dimension $n\ge 2$, arbitrary feasible reachable Schur-stable $(A,B)$, and arbitrary $\Psi\in C_+(\T)$ with $\int\Psi_\theta=1$. For any Hermitian matrix $H\in\Hn$, denote its eigenvalues in nondecreasing order by $\lambda_1^\uparrow(H)\le \lambda_2^\uparrow(H)\le\dots\le\lambda_n^\uparrow(H)$.
+
+\begin{lemma}[Exact Schur-Complement Contraction Bound]\label{lem:cf}
+Let $\Lambda\in\Mpos$ and fix $r\in\{1,\dots,n-1\}$. Let $U\in\C^{n\times n}$ be a unitary eigenbasis of $\Lambda$ such that $U^*\Lambda U = \diag(D_\mu, D_\varepsilon)$, where $D_\mu\in\C^{r\times r}$ contains the $r$ largest eigenvalues of $\Lambda$ and $D_\varepsilon\in\C^{(n-r)\times(n-r)}$ contains the $n-r$ smallest eigenvalues $\lambda_1^\uparrow(\Lambda)\le\dots\le\lambda_{n-r}^\uparrow(\Lambda)$. Partition $\widetilde M := U^* M(\Lambda) U = \begin{pmatrix} M_{11} & M_{12} \\ M_{21} & M_{22} \end{pmatrix}$ conformally and let
+\[
+  S_r(\Lambda) := M_{22} - M_{21} M_{11}^{-1} M_{12} > 0
+\]
+be the Schur complement of $M_{11}$ in $\widetilde M$. Then
+\begin{equation}\label{eq:cf}
+  \lambda_{n-r}^\uparrow\big(\Theta(\Lambda)\big) \le \lambda_{\max}\big(S_r(\Lambda)\big)\,\lambda_{n-r}^\uparrow(\Lambda).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In the eigenbasis $U$,
+\[
+  H := U^*\Theta(\Lambda) U = \begin{pmatrix} D_\mu^{1/2} M_{11} D_\mu^{1/2} & D_\mu^{1/2} M_{12} D_\varepsilon^{1/2} \\ D_\varepsilon^{1/2} M_{21} D_\mu^{1/2} & D_\varepsilon^{1/2} M_{22} D_\varepsilon^{1/2} \end{pmatrix} =: \begin{pmatrix} H_{11} & H_{12} \\ H_{21} & H_{22} \end{pmatrix}.
+\]
+The Schur complement of $H_{11}$ in $H$ cancels $D_\mu^{1/2}$ identically:
+\[
+  H_{22} - H_{21}H_{11}^{-1}H_{12}
+  = D_\varepsilon^{1/2}\big(M_{22} - M_{21}M_{11}^{-1}M_{12}\big)D_\varepsilon^{1/2}
+  = D_\varepsilon^{1/2} S_r(\Lambda) D_\varepsilon^{1/2}.
+\]
+Consider the $(n-r)$-dimensional subspace $W := \left\{\begin{pmatrix} -H_{11}^{-1}H_{12}v \\ v \end{pmatrix} : v\in\C^{n-r}\right\}\subset\C^n$. For every nonzero $w = (-H_{11}^{-1}H_{12}v,\, v)^\top\in W$, we have $\|w\|^2 = \|v\|^2 + \|H_{11}^{-1}H_{12}v\|^2 \ge \|v\|^2$ and
+\[
+  \begin{aligned}
+    w^* H w &= v^*(H_{22} - H_{21}H_{11}^{-1}H_{12})v
+             = v^* D_\varepsilon^{1/2} S_r(\Lambda) D_\varepsilon^{1/2} v \\
+            &\le \lambda_{\max}(S_r(\Lambda))\,v^* D_\varepsilon v
+             \le \lambda_{\max}(S_r(\Lambda))\,\lambda_{n-r}^\uparrow(\Lambda)\,\|v\|^2.
+  \end{aligned}
+\]
+Therefore $w^*Hw/\|w\|^2 \le \lambda_{\max}(S_r(\Lambda))\,\lambda_{n-r}^\uparrow(\Lambda)$ for all $w\in W\setminus\{0\}$, and the Courant--Fischer min-max theorem yields~\eqref{eq:cf}.
+\end{proof}
+
+Now let $\bar\Lambda = \bar u\bar u^*\in\Mset$ be any rank-one orthogonal projection ($\|\bar u\|=1$, $G_\theta^*\bar u\neq 0$ for all $\theta\in[-\pi,\pi)$). Every such $\bar\Lambda$ is a fixed point of $\Theta$ because $\bar u^* M(\bar\Lambda)\bar u = \int \frac{\Psi_\theta}{|\bar u^* G_\theta|^2}|\bar u^* G_\theta|^2 = 1$. Letting $P_{\bar u^\perp} := I_n - \bar u\bar u^*$ and writing $z_\theta := (P_{\bar u^\perp}G_\theta)/(\bar u^* G_\theta)\in\bar u^\perp$, the blocks of $M(\bar\Lambda)$ relative to $\C\bar u\oplus\bar u^\perp$ are $M_{11}=1$, $M_{21} = \int \Psi_\theta z_\theta =: \mu$, and $M_{22} = \int \Psi_\theta z_\theta z_\theta^*$. Hence the $(n-1)\times(n-1)$ Schur complement of $M(\bar\Lambda)$ onto $\bar u^\perp$ is precisely the weighted covariance operator
+\begin{equation}\label{eq:cov}
+  S(\bar u) := M_{22} - M_{21}M_{21}^* = \int_{-\pi}^{\pi} \Psi_\theta (z_\theta - \mu)(z_\theta - \mu)^*\frac{d\theta}{2\pi} = \Cov_\Psi\!\left(\frac{P_{\bar u^\perp}G_\theta}{\bar u^* G_\theta}\right) > 0.
+\end{equation}
+
+\begin{theorem}[Universal $n$-Dimensional Rank-One Stability Dichotomy]\label{thm:ndim}
+Let $n\ge 2$, let $(A,B)$ be reachable with $\rho(A)<1$ and $I_n\in\Range\Gamma$, and let $\Psi\in C_+(\T)$ satisfy $\int\Psi_\theta=1$. For any rank-one orthogonal projection $\bar\Lambda = \bar u\bar u^*\in\Mset$:
+\begin{enumerate}
+  \item \textbf{Local attraction / open trapping basin:} If $\lambda_{\max}(S(\bar u)) < 1$ and $\bar\Lambda\notin\overline{\Loptp}$, then there exist $\eta>0$, $\rho\in(0,1)$, and $\varepsilon_{\max}>0$ such that every $\Lambda_0\in\Mpos$ with $\|\Lambda_0 - \bar\Lambda\|_F < \eta/2$ and $\lambda_{n-1}^\uparrow(\Lambda_0) < \varepsilon_{\max}$ satisfies $\lambda_{n-1}^\uparrow(\Lambda_k) \le \rho^k \lambda_{n-1}^\uparrow(\Lambda_0) \to 0$ and converges to a strictly suboptimal rank-one fixed point $\Lambda_\infty\in\partial\Sn\setminus\overline{\Loptp}$.
+  \item \textbf{Instability / repulsion:} More generally, for any singular fixed point $\bar\Lambda\in\Mset\setminus\Mpos$ of rank $r\in\{1,\dots,n-1\}$ with Schur complement $S(\bar\Lambda)$ of $M(\bar\Lambda)$ onto $\ker(\bar\Lambda)$, if $\det S(\bar\Lambda) = \det M(\bar\Lambda) > 1$, then there is a neighborhood $\mathcal{U}$ of $\bar\Lambda$ in $\Mset$ that contains no complete forward trajectory $\{\Lambda_k\}_{k\ge k_0}\subset\Mpos$; in particular, no trajectory in $\Mpos$ can converge to $\bar\Lambda$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(2)} At any singular fixed point $\bar\Lambda$ of rank $r$, $\bar\Lambda=\bar\Lambda^{1/2}M(\bar\Lambda)\bar\Lambda^{1/2}$ implies that the top-left block $M_{11}$ on $\im(\bar\Lambda)$ equals $I_r$, so $\det M(\bar\Lambda) = \det(I_r)\det S(\bar\Lambda) = \det S(\bar\Lambda)$. If $\det M(\bar\Lambda)>1$, continuity of $M$ on $\Mset$ gives a neighborhood $\mathcal{U}$ of $\bar\Lambda$ and $\gamma>1$ such that $\det M(\Lambda)\ge\gamma$ on $\mathcal{U}$. Along any trajectory in $\Mpos$, $\det\Lambda_{k+1} = \det(\Lambda_k)\det M(\Lambda_k)$. If $\Lambda_k\in\mathcal{U}$ for all $k\ge k_0$, then $\det\Lambda_k\ge \gamma^{k-k_0}\det\Lambda_{k_0}\to+\infty$, contradicting $\det\Lambda_k\le n^{-n}$.
+
+\emph{(1)} Since $\bar\Lambda = \bar u\bar u^*\in\Mset\setminus\overline{\Loptp}$ has simple top eigenvalue $1$ and zero eigenvalue of multiplicity $n-1$, pick $\eta_1\in(0,\min(\frac{1}{4},\dist_F(\bar\Lambda,\overline{\Loptp})))$ such that the closed Frobenius ball $B := \{\Lambda\in\Sn : \|\Lambda-\bar\Lambda\|_F\le\eta_1\}$ is contained in $\Mset\setminus\overline{\Loptp}$. By Weyl's inequality, every $\Lambda\in B$ has a simple largest eigenvalue $\mu_1(\Lambda) > 3/4$ separated by at least $1/2$ from $\lambda_1^\uparrow(\Lambda)\le\dots\le\lambda_{n-1}^\uparrow(\Lambda) < 1/4$. Hence the top spectral projection $P_{u(\Lambda)}=u(\Lambda)u(\Lambda)^*$ and complementary projection $P_{u(\Lambda)^\perp}=I_n-P_{u(\Lambda)}$ depend continuously on $\Lambda\in B$, and the operator
+\[
+  \widetilde S_1(\Lambda) := P_{u(\Lambda)^\perp} M(\Lambda) P_{u(\Lambda)^\perp} - \frac{P_{u(\Lambda)^\perp} M(\Lambda) P_{u(\Lambda)} M(\Lambda) P_{u(\Lambda)^\perp}}{\tr(P_{u(\Lambda)}M(\Lambda))}
+\]
+(whose nonzero spectrum coincides with that of $S_1(\Lambda)$ on $u(\Lambda)^\perp$) varies continuously on $B$ with $\lambda_{\max}(S_1(\bar\Lambda))=\lambda_{\max}(S(\bar u))<1$. Setting $\rho := \frac{1+\lambda_{\max}(S(\bar u))}{2}\in(0,1)$, shrink $\eta\in(0,\eta_1]$ so that $\lambda_{\max}(S_1(\Lambda))\le\rho$ for all $\Lambda\in B(\bar\Lambda,\eta)$.
+
+Let $M_{\max} := \max_{\Lambda\in B(\bar\Lambda,\eta)}\|M(\Lambda)\|_F < \infty$. Take any $\Lambda\in B(\bar\Lambda,\eta)\cap\Mpos$, write $\varepsilon := \lambda_{n-1}^\uparrow(\Lambda) < 1/4$, and work in a unitary eigenbasis $U$ with $U^*\Lambda U = \diag(\mu_1,\varepsilon_1,\dots,\varepsilon_{n-1})$. Since $\tr(\Lambda M(\Lambda)) = 1 = \tr(\Lambda)$, we have $\mu_1(M_{11}-1) = \sum_{j=1}^{n-1}\varepsilon_j(1 - M_{jj})$, so
+\[
+  |\mu_1(M_{11}-1)| \le (n-1)(M_{\max}+1)\varepsilon.
+\]
+For the off-diagonal blocks, $\|\mu_1^{1/2}M_{12}D_\varepsilon^{1/2}\|_F \le M_{\max}\sqrt{\varepsilon}$, and for the bottom-right block, $\|D_\varepsilon^{1/2}M_{22}D_\varepsilon^{1/2}-D_\varepsilon\|_F \le (M_{\max}+\sqrt{n-1})\varepsilon$. Since $\varepsilon < 1$ implies $\varepsilon\le\sqrt{\varepsilon}$, summing block norms yields
+\begin{equation}\label{eq:stepbound}
+  \|\Theta(\Lambda) - \Lambda\|_F \le C\sqrt{\varepsilon}, \qquad C := (n-1)(M_{\max}+1) + 3M_{\max} + \sqrt{n-1}.
+\end{equation}
+Define $\varepsilon_{\max} := \left(\frac{(1-\sqrt{\rho})\eta}{2C}\right)^2 > 0$. If $\Lambda_0\in\Mpos$ satisfies $\|\Lambda_0-\bar\Lambda\|_F < \eta/2$ and $\lambda_{n-1}^\uparrow(\Lambda_0) < \varepsilon_{\max}$, induction using Lemma~\ref{lem:cf} and~\eqref{eq:stepbound} gives $\Lambda_k\in B(\bar\Lambda,\eta)$ and $\lambda_{n-1}^\uparrow(\Lambda_k)\le\rho^k\lambda_{n-1}^\uparrow(\Lambda_0)$ for all $k\ge 0$:
+\[
+  \|\Lambda_{k+1}-\Lambda_0\|_F \le \sum_{j=0}^{k} C\sqrt{\rho^j\lambda_{n-1}^\uparrow(\Lambda_0)} < \frac{C\sqrt{\lambda_{n-1}^\uparrow(\Lambda_0)}}{1-\sqrt{\rho}} < \frac{\eta}{2}.
+\]
+Thus $\sum_{k=0}^\infty \|\Lambda_{k+1}-\Lambda_k\|_F < \infty$, so $\{\Lambda_k\}$ is Cauchy and converges to a limit $\Lambda_\infty\in B(\bar\Lambda,\eta)\subset\Mset\setminus\overline{\Loptp}$ with $\lambda_{n-1}^\uparrow(\Lambda_\infty)=0$, i.e., a strictly suboptimal rank-one fixed point.
+\end{proof}
+
+\begin{corollary}[Existence of Attracting Rank-One Traps in Every Dimension $n\ge 2$]\label{cor:alln}
+For every $n\ge 2$, consider the $n$-state shift filter $G(z)=[z^{-1},z^{-2},\dots,z^{-n}]^\top$ ($\Sigma=I_n$) and the rational AR(1) prior $\Psi^{(r)}_\theta = (1-r^2)/|e^{i\theta}-r|^2$ with $r\in(0,1)$. Then for all $r$ sufficiently close to $1$ (explicitly, whenever $1 - r^{2(n-1)} < \frac{1}{n-1}$, or whenever the $(n-1)\times(n-1)$ matrix $S(e_1) = [r^{|i-j|}-r^{i+j}]_{i,j=1}^{n-1}$ satisfies $\lambda_{\max}(S(e_1))<1$), the Pavon--Ferrante iteration~\eqref{eq:pf} fails to converge to $\overline{\Loptp}$ on an open positive-measure subset of $\Mpos$.
+\end{corollary}
+
+\begin{proof}
+For $\bar u = e_1$, we have $e_1^* G_\theta = e^{-i\theta}\neq 0$ and $z_\theta = (e^{-i\theta},\dots,e^{-(n-1)i\theta})^\top$. The Fourier moments of the Poisson kernel $\Psi^{(r)}_\theta$ are $\int \Psi^{(r)}_\theta e^{im\theta} = r^{|m|}$, so by~\eqref{eq:cov}, $S(e_1)_{ij} = r^{|i-j|} - r^{i+j}$ for $1\le i,j\le n-1$. Hence
+\[
+  \lambda_{\max}(S(e_1)) \le \tr(S(e_1)) = \sum_{i=1}^{n-1}(1 - r^{2i}) \le (n-1)\big(1 - r^{2(n-1)}\big) \xrightarrow{r\to 1^-} 0.
+\]
+Moreover, $e_1e_1^*\notin\overline{\Loptp}$ because $G_\theta^*(e_1e_1^*)G_\theta \equiv 1$ while $M(e_1e_1^*)_{12}=r\neq 0$ so $M(e_1e_1^*)\neq I_n$. Theorem~\ref{thm:ndim}(1) therefore yields an open positive-measure trapping basin in $\Mpos$ for every $r\in(0,1)$ with $\lambda_{\max}(S(e_1))<1$.
+\end{proof}
+
+\begin{proposition}[Collapse from the Canonical Initialization $\Lambda_0 = \frac{1}{3}I_3$]\label{prop:I3}
+Global convergence fails not only for boundary-proximate initializations, but even for the standard identity initialization $\Lambda_0 = \frac{1}{n}I_n$. Consider the real rational three-state companion filter with poles $\{0,-4/5,1/2\}$,
+\[
+  A_0 = \begin{pmatrix} -\tfrac{3}{10} & \tfrac{2}{5} & 0 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix}, \qquad
+  B_0 = \begin{pmatrix} 1 \\ 0 \\ 0 \end{pmatrix},
+\]
+whitened to $(A,B)=(\Sigma_0^{-1/2}A_0\Sigma_0^{1/2},\,\Sigma_0^{-1/2}B_0)$ where $\Sigma_0 - A_0\Sigma_0 A_0^\top = B_0 B_0^\top$ (so $\Sigma=I_3$ is feasible and $0\in\sigma(A)$), together with the degree-one rational prior $\Psi_\theta = |\frac{4}{5}+\frac{3}{5}e^{-i\theta}|^2 = 1 + \frac{24}{25}\cos\theta$. Under exact Riccati--Lyapunov iteration~\eqref{eq:pf} starting from $\Lambda_0 = \frac{1}{3}I_3$, the iterates collapse to a strictly suboptimal rank-two fixed point $\bar\Lambda$ with spectrum $\approx\{0,\,0.335847,\,0.664153\}$, kernel Schur complement $S(\bar\Lambda)\approx 0.810117 < 1$, moment residual $\|M(\bar\Lambda)-I_3\|_F\approx 0.190098$, and strict dual suboptimality gap $J(\bar\Lambda)-J(\hat\Lambda)\approx 3.976\times 10^{-5}>0$ (verified numerically in \texttt{code/verify\_pavon\_ferrante.py}).
+\end{proposition}
+
+\section{Globally Convergent Recentered Pavon--Ferrante Iteration}
+
+To resolve the second open problem of Baggio~\cite{Baggio2018}—guaranteeing global convergence to $\Loptp$ via a correction in $(\Range\Gamma)^\perp$—we define for each $\Lambda\in\Mset$ its affine equivalence slice
+\begin{equation}\label{eq:slice}
+  \mathcal{C}(\Lambda) := \big(\Lambda + (\Range\Gamma)^\perp\big)\cap\Sn
+\end{equation}
+and the \emph{maximum-determinant recentering map}
+\begin{equation}\label{eq:Rmap}
+  \mathcal{R}(\Lambda) := \arg\max_{Y\in\mathcal{C}(\Lambda)} \log\det(Y).
+\end{equation}
+We study the \emph{recentered Pavon--Ferrante iteration}
+\begin{equation}\label{eq:rpf}
+  \Lambda_{k+1} = \mathcal{T}(\Lambda_k) := \mathcal{R}\big(\Theta(\Lambda_k)\big), \qquad \Lambda_0\in\Mpos.
+\end{equation}
+Notice that $\mathcal{R}(\Lambda)-\Lambda\in(\Range\Gamma)^\perp$ implies $G_\theta^*\mathcal{R}(\Lambda)G_\theta = G_\theta^*\Lambda G_\theta$ for all $\theta$, $\tr(\mathcal{R}(\Lambda))=1$, $M(\mathcal{R}(\Lambda))=M(\Lambda)$, and $J(\mathcal{R}(\Lambda))=J(\Lambda)$. For the $n=2$ shift filter~\eqref{eq:shift2}, $\mathcal{R}$ has the closed form $\mathcal{R}(\Lambda) = \begin{pmatrix} 1/2 & c \\ \bar c & 1/2 \end{pmatrix}$; for general $n\ge 3$,~\eqref{eq:Rmap} is a strictly concave $(n-1)^2$-dimensional (or smaller) smooth maximization problem solved to machine precision in a few damped Newton steps.
+
+We establish three short lemmas before proving global convergence.
+
+\begin{lemma}[Properties of $\mathcal{R}$]\label{lem:R}
+Set $\nu := \max_{\theta\in[-\pi,\pi)}\|G_\theta\|^2 > 0$. For every $\Lambda\in\Mset$, let $\mu(\Lambda) := \min_{\theta\in[-\pi,\pi)} G_\theta^*\Lambda G_\theta > 0$. Then:
+\begin{enumerate}
+  \item $\mathcal{C}(\Lambda)$ contains a matrix $\widetilde\Lambda\in\Mpos$ with $\lambda_{\min}(\widetilde\Lambda)\ge \frac{\mu(\Lambda)}{4\nu}$, hence $\mathcal{R}(\Lambda)$ is uniquely defined, lies in $\Mpos$, satisfies $\mathcal{R}(\Lambda)^{-1}\in\Range\Gamma$, and obeys
+  \begin{equation}\label{eq:detR}
+    \det\big(\mathcal{R}(\Lambda)\big) \ge \left(\frac{\mu(\Lambda)}{4\nu}\right)^n.
+  \end{equation}
+  \item The map $\mathcal{R} : \Mset\to\Mpos$ is continuous.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(1)} Following the spectral-factorization argument of~\cite{FerranteRamponiTicozzi2011}, set $\varepsilon := \frac{\mu(\Lambda)}{4\nu} > 0$. Then both $G_\theta^*(\frac{1}{2}\Lambda)G_\theta > 0$ and $G_\theta^*(\frac{1}{2}\Lambda - \varepsilon I_n)G_\theta \ge \frac{\mu(\Lambda)}{2} - \varepsilon\nu = \frac{\mu(\Lambda)}{4} > 0$ hold for all $\theta\in[-\pi,\pi)$. By Riccati spectral factorization of $G^*\Pi G > 0$ on $\T$ (valid for any reachable Schur-stable $(A,B)$, see~\cite{FerranteRamponiTicozzi2011}), there exist vectors $C_0, C_1\in\C^{n\times 1}$ such that $G_\theta^*(\frac{1}{2}\Lambda)G_\theta = G_\theta^* C_0 C_0^* G_\theta$ and $G_\theta^*(\frac{1}{2}\Lambda - \varepsilon I_n)G_\theta = G_\theta^* C_1 C_1^* G_\theta$ on $\T$. Thus $\widetilde\Lambda := C_0 C_0^* + C_1 C_1^* + \varepsilon I_n \succeq \varepsilon I_n$ satisfies $G_\theta^*\widetilde\Lambda G_\theta = G_\theta^*\Lambda G_\theta$ on $\T$, hence $\widetilde\Lambda-\Lambda\in(\Range\Gamma)^\perp$, $\tr(\widetilde\Lambda)=\tr(\Lambda)=1$, and $\widetilde\Lambda\in\mathcal{C}(\Lambda)\cap\Mpos$. Since $\mathcal{C}(\Lambda)$ is compact and convex and $\log\det$ is strictly concave on $\Mpos$ and tends to $-\infty$ on $\partial\Sn$, $\mathcal{R}(\Lambda)\in\mathcal{C}(\Lambda)\cap\Mpos$ exists uniquely, satisfies $\det\mathcal{R}(\Lambda)\ge\det\widetilde\Lambda\ge\varepsilon^n$, and obeys the first-order optimality condition $\tr(\mathcal{R}(\Lambda)^{-1}X)=0$ for all $X\in(\Range\Gamma)^\perp$, i.e., $\mathcal{R}(\Lambda)^{-1}\in\Range\Gamma$.
+
+\emph{(2)} Let $\Lambda_j\to\Lambda$ in $\Mset$. Since $\mathcal{R}(\Lambda_j)\in\Sn$ (compact), let $Y\in\Sn$ be the limit of any convergent subsequence $\mathcal{R}(\Lambda_{j_m})\to Y$. Because $(\Range\Gamma)^\perp$ is closed, $Y-\Lambda\in(\Range\Gamma)^\perp$, so $Y\in\mathcal{C}(\Lambda)$. Conversely, $X_* := \mathcal{R}(\Lambda) > 0$, so for all large $m$, $X_m := X_* + (\Lambda_{j_m}-\Lambda)\in\mathcal{C}(\Lambda_{j_m})\cap\Mpos$ satisfies $\det\mathcal{R}(\Lambda_{j_m})\ge \det X_m\to\det X_*$. Passing to the limit yields $\det Y\ge\det X_* = \max_{\mathcal{C}(\Lambda)}\det$, so $Y=X_*=\mathcal{R}(\Lambda)$ by strict concavity of $\log\det$. Hence $\mathcal{R}(\Lambda_j)\to\mathcal{R}(\Lambda)$.
+\end{proof}
+
+\begin{lemma}[Uniform Determinant Blow-Up on the Boundary Zero-Locus $\Nset$]\label{lem:blowup}
+Let $\Psi_{\min}:=\min_{\theta}\Psi_\theta > 0$, $\nu := \max_\theta \|G_\theta\|^2 > 0$, and $c_0 := \frac{\Psi_{\min}}{\nu}\lambda_{\min}\!\left(\int G_\theta G_\theta^*\right) > 0$. Then:
+\begin{enumerate}
+  \item $M(\Lambda) \succeq c_0 I_n$ and $\det M(\Lambda) \ge c_0^n$ for every $\Lambda\in\Mpos$.
+  \item For every sequence $\Lambda^{(m)}\in\Mpos$ with $\dist_F(\Lambda^{(m)},\Nset)\to 0$, $\det M(\Lambda^{(m)})\to+\infty$. In particular, there exists $\eta_0 > 0$ such that $\det M(\Lambda) \ge 2$ for every $\Lambda\in\Mpos$ with $\dist_F(\Lambda,\Nset) < \eta_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(1)} Since $\int G_\theta G_\theta^*$ is the unique solution of the discrete-time Lyapunov equation $\Xi - A\Xi A^* = BB^*$ and $(A,B)$ is reachable, $\int G_\theta G_\theta^* > 0$~\cite{FerranteRamponiTicozzi2011}, so $c_0 > 0$. For every $\Lambda\in\Mpos$, $G_\theta^*\Lambda G_\theta \le \|G_\theta\|^2\tr(\Lambda) \le \nu$, whence
+\[
+  M(\Lambda) = \int \frac{\Psi_\theta}{G_\theta^*\Lambda G_\theta} G_\theta G_\theta^* \succeq \frac{\Psi_{\min}}{\nu}\int G_\theta G_\theta^* \succeq c_0 I_n,
+\]
+and therefore $\det M(\Lambda) \ge c_0^n$.
+
+\emph{(2)} Suppose for contradiction that $\Lambda^{(m)}\in\Mpos$ satisfies $\dist_F(\Lambda^{(m)},\Nset)\to 0$ while $\det M(\Lambda^{(m)})$ stays bounded along a subsequence. Passing to a further subsequence by compactness of $\Sn$ and closedness of $\Nset$, we have $\Lambda^{(m)}\to\bar\Lambda\in\Nset$, so there exists $\bar\theta\in[-\pi,\pi)$ with $G_{\bar\theta}^*\bar\Lambda G_{\bar\theta}=0$. Note that $G_\theta^*\bar\Lambda G_\theta$ cannot vanish identically on $\T$ (otherwise $\bar\Lambda\in(\Range\Gamma)^\perp$, contradicting $\tr(\bar\Lambda)=1$), and $G_{\bar\theta}=(e^{i\bar\theta}I_n-A)^{-1}B\neq 0$ because $B\neq 0$. Since $\rho(A)<1$, $\theta\mapsto G_\theta^*\bar\Lambda G_\theta$ is nonnegative and $C^\infty$ on $\T$, so its first derivative vanishes at $\bar\theta$ and Taylor's theorem gives $0 \le G_\theta^*\bar\Lambda G_\theta \le K_2(\theta-\bar\theta)^2$ near $\bar\theta$ for some $K_2>0$. By continuity of $\theta\mapsto G_{\bar\theta}^*G_\theta$, there is $\delta>0$ such that $|G_{\bar\theta}^* G_\theta|^2 \ge \frac{1}{2}\|G_{\bar\theta}\|^4 > 0$ for $|\theta-\bar\theta|\le\delta$. Applying Fatou's lemma yields
+\[
+  \liminf_{m\to\infty} G_{\bar\theta}^* M(\Lambda^{(m)}) G_{\bar\theta}
+  \ge \int_{-\pi}^{\pi} \frac{\Psi_\theta |G_{\bar\theta}^* G_\theta|^2}{G_\theta^*\bar\Lambda G_\theta}\,\frac{d\theta}{2\pi}
+  \ge \frac{\Psi_{\min}\|G_{\bar\theta}\|^4}{2K_2}\int_{-\delta}^{\delta}\frac{du}{2\pi u^2} = +\infty.
+\]
+Hence $\lambda_{\max}(M(\Lambda^{(m)})) \ge G_{\bar\theta}^* M(\Lambda^{(m)}) G_{\bar\theta}/\|G_{\bar\theta}\|^2 \to +\infty$. Combined with part (1), $\det M(\Lambda^{(m)}) \ge c_0^{n-1}\lambda_{\max}(M(\Lambda^{(m)})) \to +\infty$, a contradiction. The existence of $\eta_0>0$ with $\det M(\Lambda)\ge 2$ on $\{\dist_F(\Lambda,\Nset)<\eta_0\}\cap\Mpos$ follows directly.
+\end{proof}
+
+\begin{lemma}[Zero-Dissipation Characterization on $\Mpos$]\label{lem:zerodiss}
+For every $\Lambda\in\Mpos$, $J(\Theta(\Lambda))\le J(\Lambda)$, with equality if and only if $M(\Lambda)=I_n$ (i.e., $\Lambda\in\Loptp$).
+\end{lemma}
+
+\begin{proof}
+Monotonicity $J(\Theta(\Lambda))\le J(\Lambda)$ was proved by Baggio~\cite{Baggio2018}. If $J(\Theta(\Lambda))=J(\Lambda)$, then equality in Jensen's inequality in~\cite{Baggio2018} forces $f_\theta := \frac{G_\theta^*\Theta(\Lambda)G_\theta}{G_\theta^*\Lambda G_\theta} = 1$ identically on $\T$. Using cyclicity of the trace and $\Theta(\Lambda)=\Lambda^{1/2}M(\Lambda)\Lambda^{1/2}$, we compute directly
+\[
+  \left\|\Lambda^{1/4}M(\Lambda)\Lambda^{1/4}\right\|_F^2
+  = \tr\!\big(\Lambda^{1/2}M(\Lambda)\Lambda^{1/2}M(\Lambda)\big)
+  = \tr\!\big(\Theta(\Lambda)M(\Lambda)\big)
+  = \int \Psi_\theta\frac{G_\theta^*\Theta(\Lambda)G_\theta}{G_\theta^*\Lambda G_\theta}
+  = \int \Psi_\theta f_\theta = 1.
+\]
+Since $\|\Lambda^{1/2}\|_F^2 = \tr(\Lambda)=1$ and $\langle\Lambda^{1/2},\,\Lambda^{1/4}M(\Lambda)\Lambda^{1/4}\rangle = \tr(\Lambda M(\Lambda)) = 1$, we obtain
+\[
+  \left\|\Lambda^{1/4}(M(\Lambda)-I_n)\Lambda^{1/4}\right\|_F^2
+  = \left\|\Lambda^{1/4}M(\Lambda)\Lambda^{1/4}\right\|_F^2 - 2\tr(\Lambda M(\Lambda)) + \tr(\Lambda) = 1 - 2 + 1 = 0.
+\]
+Thus $\Lambda^{1/4}(M(\Lambda)-I_n)\Lambda^{1/4}=0$; because $\Lambda\in\Mpos$ is invertible, $M(\Lambda)=I_n$. The converse is immediate since $M(\Lambda)=I_n$ implies $\Theta(\Lambda)=\Lambda$.
+\end{proof}
+
+\begin{theorem}[Global Convergence of the Recentered Pavon--Ferrante Iteration]\label{thm:global}
+Let $n\ge 2$, let $(A,B)$ be reachable with $\rho(A)<1$ and $I_n\in\Range\Gamma$, and let $\Psi\in C_+(\T)$ satisfy $\int\Psi_\theta=1$. Let $\hat\Lambda_{\mathrm{md}} := \mathcal{R}(\Lambda^\circ)\in\Loptp$ denote the unique maximum-determinant optimal dual matrix in $\Loptp$. Then for every positive-definite initialization $\Lambda_0\in\Mpos$, the recentered Pavon--Ferrante sequence~\eqref{eq:rpf} remains uniformly strictly positive definite and converges to $\hat\Lambda_{\mathrm{md}}$:
+\[
+  \lim_{k\to\infty}\Lambda_k = \hat\Lambda_{\mathrm{md}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $\eta_0>0$ and $c_0>0$ be the constants from Lemma~\ref{lem:blowup}. The set $\mathcal{K}_0 := \{\Lambda\in\Sn : \dist_F(\Lambda,\Nset)\ge\eta_0\}$ is a compact subset of $\Mset$, so $\mu_0 := \min_{\Lambda\in\mathcal{K}_0}\mu(\Lambda) > 0$. By Lemma~\ref{lem:R}(1), every $\Lambda\in\mathcal{K}_0$ satisfies $\det\mathcal{R}(\Lambda) \ge (\mu_0/(4\nu))^n =: \delta_* > 0$.
+
+Define $\gamma_{\min} := \min\{\det(\Lambda_0),\, c_0^n\det(\Lambda_0),\, c_0^n\delta_*\} > 0$. We claim that
+\begin{equation}\label{eq:detfloor}
+  \det(\Lambda_k) \ge \gamma_{\min} \qquad \text{for all } k\ge 0.
+\end{equation}
+For $k=0$, $\det(\Lambda_0)\ge\gamma_{\min}$ holds by definition. Because $\mathcal{R}$ maximizes determinant over its $(\Range\Gamma)^\perp$-slice, every step $k\ge 0$ obeys
+\[
+  \det(\Lambda_{k+1}) = \det\big(\mathcal{R}(\Theta(\Lambda_k))\big) \ge \det\big(\Theta(\Lambda_k)\big) = \det(\Lambda_k)\det M(\Lambda_k).
+\]
+Proceeding by induction, assume $\det(\Lambda_k)\ge\gamma_{\min}$.
+\begin{itemize}
+  \item If $\Lambda_k\notin\mathcal{K}_0$, then $\dist_F(\Lambda_k,\Nset)<\eta_0$, so Lemma~\ref{lem:blowup}(2) gives $\det M(\Lambda_k)\ge 2$ and hence $\det(\Lambda_{k+1})\ge 2\det(\Lambda_k)\ge 2\gamma_{\min}>\gamma_{\min}$.
+  \item If $\Lambda_k\in\mathcal{K}_0$, then for $k=0$ we have $\det(\Lambda_1)\ge c_0^n\det(\Lambda_0)\ge\gamma_{\min}$, whereas for $k\ge 1$ the matrix $\Lambda_k=\mathcal{R}(\Theta(\Lambda_{k-1}))$ is already recentered ($\Lambda_k=\mathcal{R}(\Lambda_k)$), so $\det(\Lambda_k)\ge\delta_*$ and Lemma~\ref{lem:blowup}(1) gives $\det(\Lambda_{k+1})\ge c_0^n\delta_*\ge\gamma_{\min}$.
+\end{itemize}
+This proves~\eqref{eq:detfloor}.
+
+Consequently, for every $k\ge 1$, $\Lambda_k$ lies in the set
+\[
+  \mathcal{E}_\gamma := \big\{\Lambda\in\Sn : \det(\Lambda)\ge\gamma_{\min},\; \Lambda^{-1}\in\Range\Gamma\big\} \subset \Mpos.
+\]
+Since $\Lambda\mapsto\det(\Lambda)$ and $\Lambda\mapsto\Lambda^{-1}$ are continuous on $\{\Lambda\in\Sn:\det(\Lambda)\ge\gamma_{\min}\}$ and $\Range\Gamma$ is a finite-dimensional linear subspace, $\mathcal{E}_\gamma$ is compact. Furthermore, $J(\Lambda_{k+1})=J(\Theta(\Lambda_k))\le J(\Lambda_k)$ is nonincreasing and bounded below on $\Sn$, so $L := \lim_{k\to\infty} J(\Lambda_k)$ exists. Let $\bar\Lambda\in\mathcal{E}_\gamma$ be any accumulation point of $\{\Lambda_k\}_{k\ge 1}$, with $\Lambda_{k_j}\to\bar\Lambda$. By continuity of $J$, $\Theta$, and $\mathcal{R}$ on $\Mpos$ (Lemma~\ref{lem:R}(2)),
+\[
+  J(\Theta(\bar\Lambda)) = J(\mathcal{T}(\bar\Lambda)) = \lim_{j\to\infty} J(\Lambda_{k_j+1}) = L = \lim_{j\to\infty} J(\Lambda_{k_j}) = J(\bar\Lambda).
+\]
+Since $\bar\Lambda\in\mathcal{E}_\gamma\subset\Mpos$, Lemma~\ref{lem:zerodiss} yields $M(\bar\Lambda)=I_n$, so $\bar\Lambda\in\Loptp$. Finally, $\bar\Lambda\in\mathcal{E}_\gamma$ also satisfies $\bar\Lambda^{-1}\in\Range\Gamma$, which is the unique first-order optimality condition for maximizing the strictly concave function $\log\det$ over $\Loptp = \mathcal{C}(\Lambda^\circ)\cap\Mpos$. Therefore $\bar\Lambda = \hat\Lambda_{\mathrm{md}}$. Since $\{\Lambda_k\}_{k\ge 1}$ lies in the compact set $\mathcal{E}_\gamma$ and has the unique accumulation point $\hat\Lambda_{\mathrm{md}}$, the full sequence converges to $\hat\Lambda_{\mathrm{md}}$.
+\end{proof}
+
+\begin{corollary}[Periodic Recentering]\label{cor:periodic}
+Fix any integer $m\ge 1$ and consider the periodically recentered map $\mathcal{T}_m := \mathcal{R}\circ\Theta^m$ on $\Mpos$. Then for every $\Lambda_0\in\Mpos$, the sequence $\Lambda_{k+1} = \mathcal{T}_m(\Lambda_k)$ converges to $\hat\Lambda_{\mathrm{md}}$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:blowup}(2), there exists $\eta_m > 0$ such that $\det M(\Lambda) \ge 2 c_0^{-(m-1)n}$ for every $\Lambda\in\Mpos$ with $\dist_F(\Lambda,\Nset) < \eta_m$. Set $\mathcal{K}_m := \{\Lambda\in\Sn : \dist_F(\Lambda,\Nset)\ge\eta_m\} \subset \Mset$ and $\delta_m := (\min_{\mathcal{K}_m}\mu/(4\nu))^n > 0$ by Lemma~\ref{lem:R}(1). At every step $k\ge 0$,
+\[
+  \det(\Lambda_{k+1}) \ge \det\big(\Theta^m(\Lambda_k)\big) = \det(\Lambda_k)\prod_{j=0}^{m-1}\det M\big(\Theta^j(\Lambda_k)\big).
+\]
+If $\Lambda_k\notin\mathcal{K}_m$, then the $j=0$ factor is at least $2c_0^{-(m-1)n}$ while each of the remaining $m-1$ factors is at least $c_0^n$ by Lemma~\ref{lem:blowup}(1), giving $\det(\Lambda_{k+1})\ge 2\det(\Lambda_k)$. If $\Lambda_k\in\mathcal{K}_m$, then for $k=0$ we obtain $\det(\Lambda_1)\ge c_0^{mn}\det(\Lambda_0)$, while for $k\ge 1$ we have $\Lambda_k=\mathcal{R}(\Lambda_k)$ so $\det(\Lambda_k)\ge\delta_m$ and $\det(\Lambda_{k+1})\ge c_0^{mn}\delta_m$. By induction, $\det(\Lambda_k)\ge \gamma_m := \min\{\det(\Lambda_0),\,c_0^{mn}\det(\Lambda_0),\,c_0^{mn}\delta_m\} > 0$ for all $k\ge 0$. Thus $\{\Lambda_k\}_{k\ge 1}$ lies in the compact set $\mathcal{E}_{\gamma_m}\subset\Mpos$. Any accumulation point $\bar\Lambda\in\mathcal{E}_{\gamma_m}$ satisfies
+\[
+  J(\bar\Lambda) = J(\mathcal{T}_m(\bar\Lambda)) = J(\Theta^m(\bar\Lambda)) \le J(\Theta(\bar\Lambda)) \le J(\bar\Lambda),
+\]
+forcing $J(\Theta(\bar\Lambda))=J(\bar\Lambda)$. Hence $\bar\Lambda\in\Loptp\cap\mathcal{E}_{\gamma_m} = \{\hat\Lambda_{\mathrm{md}}\}$ by Lemma~\ref{lem:zerodiss} and uniqueness of the max-det optimum, so $\Lambda_k\to\hat\Lambda_{\mathrm{md}}$.
+\end{proof}
+
+\section{Numerical and Formal Verification Summary}
+
+All proofs in Sections~2--4 are self-contained and human-readable; independent computational and formal companions are provided in the accompanying repository:
+\begin{itemize}
+  \item \textbf{Clean-room Python suite} (\texttt{code/verify\_pavon\_ferrante.py}): cross-checks Lemma~\ref{lem:2d} against exact Riccati--Lyapunov iteration (zero frequency-grid discretization) on 40 random complex $2\times 2$ matrices (max error $<3\times 10^{-14}$), verifies the open 3D trapping basin at $a=2/5$ and sharp threshold $c_{\mathrm{crit}}(2/5)\approx -0.130230$, verifies Lemma~\ref{lem:cf} with zero violations across 600 random $(n,r)$ instances ($2\le n\le 5$), verifies Corollary~\ref{cor:alln} at $n=3,4$, verifies Proposition~\ref{prop:I3} from $\Lambda_0=\frac{1}{3}I_3$, and stress-tests Theorem~\ref{thm:global} and Corollary~\ref{cor:periodic} across 36 random near-boundary and canonical $n\in\{2,3,4\}$ systems (all 36 converging with $\max\|M-I\|_F < 10^{-10}$) plus an $\varepsilon=10^{-8}$ start near $\Nset$.
+  \item \textbf{Pure core Lean 4.36.0 algebraic certificates} (\texttt{lean/RankCollapseCertificates.lean}): compiles with zero external dependencies, zero \texttt{sorry}, and standard core axioms \texttt{[propext, Classical.choice, Quot.sound]} only across all 13 theorems. It formally verifies the complex $2\times 2$ Cayley--Hamilton square-root identities, the $p$-independent complex update equations~\eqref{eq:cnext}--\eqref{eq:pnext}, unit trace preservation, the real determinant factorization~\eqref{eq:detfac}, the rational constants and all-$k$ induction proving~\eqref{eq:cert}, the Schur-complement quadratic-form and $D_\mu$-cancellation identities of Lemma~\ref{lem:cf}, and the Frobenius expansion of Lemma~\ref{lem:zerodiss}. Analytic steps (residue integrals, Fatou's lemma, compactness/continuity, and Riccati spectral factorization) are proved by hand in Sections~2--4 and are not formalized in Lean.
+\end{itemize}
+
+\section*{Disclosure}
+AI tools were used to assist with the computations, verification code, and drafting. The author takes full responsibility for the content.
+
+\begin{thebibliography}{10}
+
+\bibitem{Georgiou2002}
+T.~T. Georgiou, ``The structure of state covariances and its relation to the power spectrum of the input,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~47, no.~7, pp.~1056--1066, 2002. \href{https://doi.org/10.1109/TAC.2002.800643}{doi:10.1109/TAC.2002.800643}.
+
+\bibitem{GeorgiouLindquist2003}
+T.~T. Georgiou and A.~Lindquist, ``Kullback--Leibler approximation of spectral density functions,'' \emph{IEEE Trans.\ Inf.\ Theory}, vol.~49, no.~11, pp.~2910--2917, 2003. \href{https://doi.org/10.1109/TIT.2003.819324}{doi:10.1109/TIT.2003.819324}.
+
+\bibitem{PavonFerrante2006}
+M.~Pavon and A.~Ferrante, ``On the Georgiou--Lindquist approach to constrained Kullback--Leibler approximation of spectral densities,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~51, no.~4, pp.~639--644, 2006. \href{https://doi.org/10.1109/TAC.2006.872755}{doi:10.1109/TAC.2006.872755}.
+
+\bibitem{FerrantePavonRamponi2007}
+A.~Ferrante, M.~Pavon, and F.~Ramponi, ``Further results on the Byrnes--Georgiou--Lindquist generalized moment problem,'' in \emph{Modeling, Estimation and Control}, A.~Chiuso, A.~Ferrante, and S.~Pinzoni, Eds., Springer, 2007, pp.~73--83. \href{https://doi.org/10.1007/978-3-540-73570-0_7}{doi:10.1007/978-3-540-73570-0\_7}.
+
+\bibitem{FerrantePavonRamponi2008}
+A.~Ferrante, M.~Pavon, and F.~Ramponi, ``Hellinger versus Kullback--Leibler multivariable spectrum approximation,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~53, no.~4, pp.~954--967, 2008. \href{https://doi.org/10.1109/TAC.2008.920238}{doi:10.1109/TAC.2008.920238}.
+
+\bibitem{RamponiFerrantePavon2009}
+F.~Ramponi, A.~Ferrante, and M.~Pavon, ``A globally convergent matricial algorithm for multivariate spectral estimation,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~54, no.~10, pp.~2376--2388, 2009. \href{https://doi.org/10.1109/TAC.2009.2028977}{doi:10.1109/TAC.2009.2028977}.
+
+\bibitem{FerranteRamponiTicozzi2011}
+A.~Ferrante, F.~Ramponi, and F.~Ticozzi, ``On the convergence of an efficient algorithm for Kullback--Leibler approximation of spectral densities,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~56, no.~3, pp.~506--515, 2011. \href{https://doi.org/10.1109/TAC.2010.2057171}{doi:10.1109/TAC.2010.2057171}.
+
+\bibitem{FerranteMasieroPavon2012}
+A.~Ferrante, C.~Masiero, and M.~Pavon, ``Time and spectral domain relative entropy: A new approach to multivariate spectral estimation,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~57, no.~10, pp.~2561--2575, 2012. \href{https://doi.org/10.1109/TAC.2012.2190153}{doi:10.1109/TAC.2012.2190153}.
+
+\bibitem{Baggio2017}
+G.~Baggio, ``On the convergence of a matricial fixed-point iteration connected with spectral estimation,'' \emph{IFAC-PapersOnLine}, vol.~50, no.~1, pp.~7415--7420, 2017. \href{https://doi.org/10.1016/j.ifacol.2017.08.1499}{doi:10.1016/j.ifacol.2017.08.1499}.
+
+\bibitem{GeorgiouLindquist2017}
+T.~T. Georgiou and A.~Lindquist, ``Likelihood analysis of power spectra and generalized moment problems,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~62, no.~9, pp.~4580--4592, 2017. \href{https://doi.org/10.1109/TAC.2017.2672862}{doi:10.1109/TAC.2017.2672862}.
+
+\bibitem{Baggio2018}
+G.~Baggio, ``Further results on the convergence of the Pavon--Ferrante algorithm for spectral estimation,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~63, no.~10, pp.~3510--3515, 2018. \href{https://doi.org/10.1109/TAC.2018.2794407}{doi:10.1109/TAC.2018.2794407}.
+
+\bibitem{ZhuBaggio2019}
+B.~Zhu and G.~Baggio, ``On the existence of a solution to a spectral estimation problem \`a la Byrnes--Georgiou--Lindquist,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~64, no.~2, pp.~820--825, 2019. \href{https://doi.org/10.1109/TAC.2018.2836984}{doi:10.1109/TAC.2018.2836984}.
+
+\end{thebibliography}
+
+\end{document}

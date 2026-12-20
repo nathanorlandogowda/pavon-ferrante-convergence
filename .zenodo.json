@@ -1,0 +1,41 @@
+{
+  "title": "Rank Collapse and Global Convergence of the Pavon-Ferrante Spectral Estimation Iteration",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Preprint, not peer reviewed. This paper settles the global convergence conjectures for the Pavon-Ferrante matricial fixed-point iteration in Kullback-Leibler spectral density approximation posed by Ferrante, Ramponi, and Ticozzi (IEEE Trans. Autom. Control, 2011) and left open by Baggio (IEEE Trans. Autom. Control, 2018). First, we disprove global and almost-global convergence to the optimal dual manifold and refute the conjectured instability of non-optimal rank-one projections by constructing an exact p-independent reduction for the two-state shift filter with every non-constant rational prior Psi(e^{i theta}) = 1 + 2a cos(theta) (0 < a < 1/2), exhibiting an open positive-measure three-dimensional trapping basin of geometric rank collapse. Second, in arbitrary dimension n >= 2, we prove a Schur-complement stability dichotomy for rank-one projections, show that attracting suboptimal traps exist in every dimension n >= 2, and give a real rational n = 3 example where even the canonical initialization Lambda_0 = (1/3) I_3 collapses to a strictly suboptimal rank-two fixed point (verified via exact Riccati-Lyapunov computation). Third, resolving Baggio's modification problem, we prove that maximum-determinant recentering along (Range Gamma)^perp (applied at every step or periodically every m steps) yields unconditional global convergence from every positive-definite initialization to the unique maximum-determinant optimal dual matrix. Lean 4.36.0 companion code formally verifies the algebraic 2x2 reduction identities, rational constants, all-k trapping induction, and Schur/Frobenius identities (analytic steps including residue integrals, Fatou's lemma, Riccati factorization, and compactness are proved by hand in the manuscript and checked numerically in Python). AI tools were used to assist with the computations, verification code, and drafting. The author takes full responsibility for the content.",
+  "creators": [
+    {
+      "name": "Gowda, Nathan Orlando",
+      "affiliation": "Universitas Padjadjaran",
+      "orcid": "0009-0008-6953-8905"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "spectral estimation",
+    "Kullback-Leibler divergence",
+    "generalized moment problem",
+    "Pavon-Ferrante algorithm",
+    "fixed-point iteration",
+    "rank collapse",
+    "global convergence",
+    "Lean 4"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1109/TAC.2006.872755",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1109/TAC.2010.2057171",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1109/TAC.2018.2794407",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    }
+  ]
+}
